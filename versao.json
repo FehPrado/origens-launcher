@@ -1,0 +1,28 @@
+{
+  "formato" : 1,
+  "minecraft" : "26.4.1",
+  "neoforge" : {
+    "versao" : "26.4.1.3-beta",
+    "url" : "https://maven.neoforged.net/releases/net/neoforged/neoforge/26.4.1.3-beta/neoforge-26.4.1.3-beta-installer.jar",
+    "sha256" : "cde49dded59b0f2171ab636d43683f862991487a36c917c94c1c3c43b16f46f2",
+    "tamanho" : 3760625
+  },
+  "origens" : {
+    "versao" : "0.28.2",
+    "url" : "https://github.com/FehPrado/origens-launcher/releases/download/mod-0.28.2/origens-0.28.2.jar",
+    "sha256" : "462c097363f89aaa93a194e5c6abfa7fd885b9cdaa35ab3a476b152f4569a827",
+    "tamanho" : 8873341
+  },
+  "novidades" : [
+    "O botão Entrar no Origens leva direto ao servidor.",
+    "Grupo de até seis amigos, com a vida e a direção de cada um.",
+    "Os Salões de Auren, a primeira masmorra.",
+    "A Noite do Eclipse, que muda o mundo por uma noite.",
+    "Modo foto e câmera nova."
+  ],
+  "discord" : "https://discord.gg/g4EA3fCRra",
+  "launcher" : {
+    "versao" : "1.0.0",
+    "pagina" : "https://github.com/FehPrado/origens-launcher/releases/latest"
+  }
+}
