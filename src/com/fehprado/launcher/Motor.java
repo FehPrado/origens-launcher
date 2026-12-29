@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * escolheu. Nunca lê conta nem senha, nunca apaga mundos ou mods dos outros, e nada entra no lugar sem conferir o SHA-256.
  */
 final class Motor {
-    static final String VERSAO="1.0.0";
+    static final String VERSAO="1.1.0";
     /** O endereço público ainda não existe. Até lá, os testes usam -Dorigens.fonte. */
     static final String FONTE="https://raw.githubusercontent.com/FehPrado/origens-launcher/main/versao.json";
     private static final Pattern MOD=Pattern.compile("origens-\\d[0-9A-Za-z.+-]*\\.jar",Pattern.CASE_INSENSITIVE);
@@ -31,13 +31,15 @@ final class Motor {
     private Versao versao;private boolean semInternet;
     /** Vazio: launcher oficial. Senão, a pasta mods de outro launcher. */
     String pasta="";int memoria=4;
+    /** O programa que a pessoa apontou, quando o Origens não reconhece o launcher dela. */
+    String programa="";
 
     Motor(Path mc,Path dados,URI fonte){
         this.mc=mc;this.dados=dados;this.fonte=fonte;local="file".equals(fonte.getScheme());
         if(!local&&!"https".equals(fonte.getScheme()))throw new IllegalArgumentException("fonte sem https");
         try{
             var c=Json.objeto(Files.readString(dados.resolve("config.json")));
-            if(c.get("pasta") instanceof String s)pasta=s;if(c.get("memoria") instanceof BigDecimal m)memoria=Math.clamp(m.intValue(),2,16);
+            if(c.get("pasta") instanceof String s)pasta=s;if(c.get("programa") instanceof String s)programa=s;if(c.get("memoria") instanceof BigDecimal m)memoria=Math.clamp(m.intValue(),2,16);
         }catch(IOException|IllegalArgumentException e){/* Primeira vez, ou arquivo estragado: vale o padrão. */}
     }
     static Motor daqui(){
@@ -55,7 +57,7 @@ final class Motor {
     Path jogo(){return dados.resolve("jogo");}
     Path mods(){return oficial()?jogo().resolve("mods"):Path.of(pasta);}
     void guardar() throws Aviso{
-        var m=new LinkedHashMap<String,Object>();m.put("pasta",pasta);m.put("memoria",new BigDecimal(memoria));
+        var m=new LinkedHashMap<String,Object>();m.put("pasta",pasta);if(!programa.isBlank())m.put("programa",programa);m.put("memoria",new BigDecimal(memoria));
         try{gravar(dados.resolve("config.json"),Json.escrever(m));}catch(IOException e){throw new Aviso("Não consegui guardar as configurações.",e);}
     }
 
@@ -192,11 +194,30 @@ final class Motor {
         return ProcessHandle.allProcesses().map(q->q.info().command().orElse("").replace('\\','/')).anyMatch(c->c.endsWith("/MinecraftLauncher.exe")||c.endsWith("/Minecraft Launcher/Content/Minecraft.exe")||c.endsWith("/minecraft-launcher"));
     }
 
+    Outros outros(){return oficial()?null:Outros.de(mods(),Path.of(System.getProperty("user.home")),windows(),java());}
+    /** Falso quando a pessoa ainda precisa apontar o programa do launcher dela. */
+    boolean sabeAbrir(){return oficial()||!programa.isBlank()||outros()!=null;}
+    /** O launcher que o botão JOGAR abre, para mostrar na tela. */
+    String quemAbre(){
+        if(!programa.isBlank())return Path.of(programa).getFileName().toString().replaceAll("(?i)\\.(exe|lnk|jar|appimage|cmd|sh)$","");
+        var o=outros();return o==null?"":o.nome();
+    }
+    private void jogarPorOutro() throws Aviso{
+        List<List<String>> l;Path onde;
+        if(!programa.isBlank()){var p=Path.of(programa);if(!Files.isRegularFile(p))throw new Aviso("O programa escolhido não existe mais. Escolha outro em Configurações.");l=List.of(Outros.programa(p,windows(),java()));onde=p.getParent();}
+        else{var o=outros();if(o==null)throw new Aviso("Escolha em Configurações o programa do seu launcher.");l=o.comandos();onde=o.onde();}
+        if(!rodar(l,onde))throw new Aviso("Não consegui abrir o "+quemAbre()+". Escolha o programa dele em Configurações.");
+    }
+    private static boolean rodar(List<List<String>> l,Path onde){
+        for(var c:l)try{var b=new ProcessBuilder(c).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD);if(onde!=null)b.directory(onde.toFile());b.start();return true;}catch(IOException e){/* Tenta o próximo lugar. */}
+        return false;
+    }
+
     /** Escolhe o perfil Origens e abre o launcher oficial. Quem entra na conta é a pessoa, lá. */
     void jogar() throws Aviso{
+        if(!oficial()){jogarPorOutro();return;}
         if(!launcherAberto())perfil();else if(!perfilCerto())throw new Aviso("Feche o launcher do Minecraft e tente de novo.");
-        for(var c:comandos())try{new ProcessBuilder(c).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();return;}catch(IOException e){/* Tenta o próximo lugar. */}
-        throw new Aviso("Não achei o launcher do Minecraft. Abra você mesmo e escolha o perfil Origens.");
+        if(!rodar(comandos(),null))throw new Aviso("Não achei o launcher do Minecraft. Abra você mesmo e escolha o perfil Origens.");
     }
     private static List<List<String>> comandos(){
         var t=System.getProperty("origens.abrir");if(t!=null)return List.of(List.of(t));

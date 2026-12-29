@@ -24,7 +24,12 @@ O Windows pode avisar que não reconhece o programa, porque ele não tem assinat
 2. Abra o Origens Launcher e aperte **Instalar**. Ele instala o NeoForge e o mod.
 3. Aperte **Jogar**. O launcher oficial abre com o perfil **Origens** escolhido.
 
-Quem usa outro launcher pode escolher a pasta `mods` em Configurações. Aí ele só mantém o Origens atualizado.
+### Uso outro launcher
+
+Em **Configurações**, toque em **Outro launcher** e escolha a pasta `mods` da sua instância, com Minecraft 26.4.1 e NeoForge 26.4.1.3-beta.
+
+- **ATLauncher, Prism Launcher e MultiMC:** o botão **Jogar** abre o jogo direto naquela instância.
+- **Outros:** escolha também o programa do seu launcher. O **Jogar** abre esse programa, e lá você entra no jogo.
 
 ## O que ele não faz
 

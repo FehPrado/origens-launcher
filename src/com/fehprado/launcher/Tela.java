@@ -53,7 +53,10 @@ final class Tela extends JPanel {
         });
     }
     private void instalar(){fora(Estado.TRABALHANDO,"Começando",()->{motor.instalar((o,f,t)->SwingUtilities.invokeLater(()->{passo=o;feito=f;total=t;repaint();}));decidir(false);});}
-    private void jogar(){fora(Estado.TRABALHANDO,"Abrindo o Minecraft",()->{motor.jogar();SwingUtilities.invokeLater(()->{estado=Estado.PRONTA;montar();janela.diminuir();});});}
+    private void jogar(){if(!motor.sabeAbrir()&&!escolherPrograma())return;fora(Estado.TRABALHANDO,"Abrindo o Minecraft",()->{motor.jogar();
+        // O outro launcher demora a aparecer. Sem esta espera, quem clica de novo abre dois jogos.
+        if(!motor.oficial())try{Thread.sleep(8000);}catch(InterruptedException e){Thread.currentThread().interrupt();}
+        SwingUtilities.invokeLater(()->{estado=Estado.PRONTA;montar();janela.diminuir();});});}
     private void servidor(){
         var v=motor.versao();if(v==null||v.servidor().isBlank())return;
         Thread.ofVirtual().start(()->{int n=Motor.jogando(v.servidor());SwingUtilities.invokeLater(()->{jogando=n;repaint();});});
@@ -65,7 +68,7 @@ final class Tela extends JPanel {
         boolean livre=estado!=Estado.TRABALHANDO&&estado!=Estado.PROCURANDO;
         if(vista==Vista.INICIO){
             switch(estado){
-                case PRONTA->poe(motor.oficial()?new Botao("JOGAR","abre o Minecraft com o Origens pronto",this::jogar):new Botao("ESTÁ EM DIA","abre a pasta do mod",()->abrirPasta(motor.mods())),46,406,350,66);
+                case PRONTA->poe(new Botao("JOGAR",motor.oficial()?"abre o Minecraft com o Origens pronto":motor.sabeAbrir()?"abre pelo "+motor.quemAbre():"escolha o programa do seu launcher",this::jogar),46,406,350,66);
                 case INSTALAR->poe(new Botao(situacao.antes()!=null&&situacao.neoforge()?"ATUALIZAR":"INSTALAR",motor.oficial()?"não mexe nos seus mundos nem nos seus mods":"só troca o arquivo do Origens",this::instalar),46,406,350,66);
                 case SEM_MINECRAFT->{poe(new Botao("JÁ ABRI UMA VEZ","procurar de novo",this::comecar),46,406,350,66);poe(new Botao("Uso outro launcher",Tipo.LINK,()->ver(Vista.CONFIGURACOES)),46,482,170,26);}
                 case ERRO->poe(new Botao("TENTAR DE NOVO",Tipo.OURO,this::comecar),46,406,350,66);
@@ -73,9 +76,10 @@ final class Tela extends JPanel {
             }
         }else{
             if(vista==Vista.CONFIGURACOES&&livre){
-                poe(new Botao("Launcher oficial",motor.oficial(),()->{motor.pasta="";mudou();}),64,246,166,38);
+                poe(new Botao("Launcher oficial",motor.oficial(),()->{motor.pasta=motor.programa="";mudou();}),64,246,166,38);
                 poe(new Botao("Outro launcher",!motor.oficial(),this::escolher),240,246,166,38);
                 if(motor.oficial()){int max=memoriaDoComputador(),x=64;for(int g:new int[]{3,4,6,8})if(g<=Math.max(4,max-3)){poe(new Botao(g+" GB",motor.memoria==g,()->{motor.memoria=g;mudou();}),x,368,76,38);x+=86;}}
+                else{poe(new Botao("Escolher programa",!motor.programa.isBlank(),()->{if(escolherPrograma())mudou();}),64,410,166,38);if(!motor.programa.isBlank()&&Outros.de(motor.mods(),Path.of(System.getProperty("user.home")),Motor.windows(),"java")!=null)poe(new Botao("Automático",false,()->{motor.programa="";mudou();}),240,410,166,38);}
             }
             poe(new Botao("Voltar",Tipo.CONTORNO,()->ver(Vista.INICIO)),46,474,120,38);
         }
@@ -99,7 +103,13 @@ final class Tela extends JPanel {
         var p=c.getSelectedFile().toPath();
         // Quem aponta para a pasta do jogo quase sempre quis dizer a mods de dentro dela.
         if(!p.getFileName().toString().equalsIgnoreCase("mods")&&Files.isDirectory(p.resolve("mods")))p=p.resolve("mods");
-        if(!Files.isDirectory(p))return;motor.pasta=p.toString();mudou();
+        if(!Files.isDirectory(p))return;motor.pasta=p.toString();motor.programa="";mudou();
+    }
+    private boolean escolherPrograma(){
+        var c=new JFileChooser(motor.programa.isBlank()?System.getProperty("user.home"):motor.programa);c.setDialogTitle("Escolha o programa do seu launcher");c.setApproveButtonText("Usar este programa");c.setFileHidingEnabled(false);
+        if(c.showDialog(this,null)!=JFileChooser.APPROVE_OPTION||!Files.isRegularFile(c.getSelectedFile().toPath()))return false;
+        motor.programa=c.getSelectedFile().getAbsolutePath();
+        try{motor.guardar();return true;}catch(Aviso e){estado=Estado.ERRO;erro=e.getMessage();vista=Vista.INICIO;montar();return false;}
     }
     private static int memoriaDoComputador(){
         try{return (int)Math.round(((com.sun.management.OperatingSystemMXBean)java.lang.management.ManagementFactory.getOperatingSystemMXBean()).getTotalMemorySize()/1073741824.0);}catch(RuntimeException|LinkageError e){return 8;}
@@ -141,7 +151,7 @@ final class Tela extends JPanel {
             default->{
                 var v=motor.versao();
                 if(motor.oficial()){vidro(g,46,280,350,106);linha(g,0,"Minecraft "+v.minecraft(),true,"pronto");linha(g,1,"NeoForge "+v.neoforge().versao().replace("-beta",""),situacao.neoforge(),"pronto");linha(g,2,"Origens "+v.origens().versao(),situacao.origens(),"é a versão mais nova");}
-                else{vidro(g,46,280,350,106);linha(g,0,"Origens "+v.origens().versao(),situacao.origens(),"é a versão mais nova");paragrafo(g,"Neste modo, o Minecraft "+v.minecraft()+" e o NeoForge "+v.neoforge().versao()+" ficam por sua conta.",62,336,318,12.5f,CINZA);}
+                else{vidro(g,46,280,350,106);linha(g,0,"Origens "+v.origens().versao(),situacao.origens(),"é a versão mais nova");paragrafo(g,"Neste modo, o Minecraft "+v.minecraft()+" e o NeoForge "+v.neoforge().versao()+" ficam por conta do seu launcher.",62,336,318,12.5f,CINZA);}
             }
         }
         if((estado==Estado.PRONTA||estado==Estado.INSTALAR)&&(motor.semInternet()||jogando>=-1)){
@@ -169,6 +179,7 @@ final class Tela extends JPanel {
         titulo(g,"Configurações");vidro(g,46,208,440,252);g.setFont(NEGRITO.deriveFont(14.5f));g.setColor(OURO);g.drawString("Onde você joga",64,236);
         paragrafo(g,motor.oficial()?"O Origens fica numa pasta própria, com um perfil só dele. Os seus mundos e mods não mudam.":"O Origens fica atualizado em: "+curto(motor.pasta),64,305,404,13f,CLARO);
         if(motor.oficial()){g.setFont(NEGRITO.deriveFont(14.5f));g.setColor(OURO);g.drawString("Memória do jogo",64,357);paragrafo(g,"4 GB serve para a maioria. Mais do que o seu computador aguenta deixa o jogo pior.",64,427,404,12.5f,CINZA);}
+        else{g.setFont(NEGRITO.deriveFont(14.5f));g.setColor(OURO);g.drawString("O botão Jogar",64,373);g.setFont(TEXTO.deriveFont(12.5f));g.setColor(CINZA);g.drawString(!motor.sabeAbrir()?"Não reconheci o seu launcher. Escolha o programa dele.":motor.programa.isBlank()?"Abre o jogo direto pelo "+motor.quemAbre()+".":"Abre o programa "+motor.quemAbre()+". Lá, você aperta para jogar.",64,395);}
     }
     private static String curto(String s){return s.length()<=88?s:"…"+s.substring(s.length()-87);}
     private static void letras(Graphics2D g,String t,float x,float y,Font f,Color c){g.setFont(f);g.setColor(c);for(char q:t.toCharArray()){g.drawString(""+q,x,y);x+=g.getFontMetrics().charWidth(q)+f.getSize2D()*.55f;}}

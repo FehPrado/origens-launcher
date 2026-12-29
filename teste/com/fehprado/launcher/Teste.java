@@ -57,6 +57,7 @@ public final class Teste {
         // Jogar.
         var marca=raiz.resolve("abriu");boolean w=Motor.windows();var sh=raiz.resolve(w?"launcher.cmd":"launcher.sh");Files.writeString(sh,w?"@echo off\r\ntype nul > \"%~dp0abriu\"\r\n":"#!/bin/sh\ntouch \""+marca+"\"\n");sh.toFile().setExecutable(true);System.setProperty("origens.abrir",sh.toString());
         m.jogar();for(int i=0;i<50&&!Files.exists(marca);i++)Thread.sleep(50);ok(Files.exists(marca),"Jogar abre o launcher oficial");
+        outros(raiz,sh,marca);
         System.setProperty("origens.aberto","true");m.memoria=6;recusa(m::jogar,"Feche o launcher","mudou a memória com ele aberto: pede para fechar");System.setProperty("origens.aberto","false");m.jogar();ok(Files.readString(mc.resolve("launcher_profiles.json")).contains("-Xmx6G"),"a memória nova entra no perfil");m.memoria=4;
         // Endereços e versões maliciosos.
         var bom=Files.readString(fonte);
@@ -64,6 +65,20 @@ public final class Teste {
         recusa(()->Versao.ler(bom,false),"https","fora do teste, arquivo local não vale");
         servidor();fotos(mc,da);
         System.out.println("FIM certos="+certos+" falhas="+falhas);System.exit(falhas==0?0:1);
+    }
+    /** O JOGAR de quem usa outro launcher: reconhece pela pasta e pede a instância certa. */
+    static void outros(Path raiz,Path sh,Path marca) throws Exception{
+        var casa=raiz.resolve("casa");var at=casa.resolve(".local/share/atlauncher");var am=at.resolve("instances/Meu Jogo/mods");Files.createDirectories(am);Files.writeString(am.resolveSibling("instance.json"),"{}");
+        ok(Outros.de(am,casa,false,"java")==null,"instância sem o ATLauncher por perto não vale");Files.writeString(at.resolve("ATLauncher.jar"),"");
+        var l=Outros.de(am,casa,false,"java");ok(l!=null&&l.nome().equals("ATLauncher")&&l.comandos().getFirst().equals(List.of("atlauncher","--launch","Meu Jogo","--close-launcher"))&&l.comandos().getLast().getFirst().equals("java"),"ATLauncher no Linux");
+        Files.writeString(at.resolve("ATLauncher.exe"),"");ok(Outros.de(am,casa,true,"java").comandos().getFirst().getFirst().endsWith("ATLauncher.exe"),"ATLauncher no Windows");
+        var pm=casa.resolve("PrismLauncher/instances/Origens/minecraft/mods");Files.createDirectories(pm);Files.writeString(pm.getParent().resolveSibling("instance.cfg"),"");
+        var q=Outros.de(pm,casa,false,"java");ok(q!=null&&q.nome().equals("Prism Launcher")&&q.comandos().getFirst().getFirst().equals("prismlauncher")&&q.comandos().getFirst().getLast().equals("Origens"),"Prism");
+        ok(Outros.de(raiz.resolve("qualquer/mods"),casa,false,"java")==null,"launcher desconhecido");
+        var d=raiz.resolve("dados3");var m=motor(raiz.resolve("sem-minecraft"),d);m.pasta=raiz.resolve("qualquer/mods").toString();ok(!m.sabeAbrir(),"pede o programa");recusa(m::jogar,"Escolha em Configurações","sem programa, explica");
+        Files.delete(marca);m.programa=sh.toString();m.guardar();m=motor(raiz.resolve("sem-minecraft"),d);ok(m.sabeAbrir()&&m.quemAbre().equals("launcher"),"lembra o programa escolhido");
+        m.jogar();for(int i=0;i<50&&!Files.exists(marca);i++)Thread.sleep(50);ok(Files.exists(marca),"Jogar abre o programa escolhido");
+        m.programa=raiz.resolve("nao-existe").toString();recusa(m::jogar,"não existe mais","programa que sumiu é avisado");
     }
     static List<String> nomes(Path p) throws IOException{try(var l=Files.list(p)){return l.map(q->q.getFileName().toString()).sorted().toList();}}
     static void json(){
@@ -91,6 +106,6 @@ public final class Teste {
         t.estado=Tela.Estado.SEM_MINECRAFT;foto(t,"4-sem-minecraft");
         t.estado=Tela.Estado.ERRO;t.erro="O arquivo baixado não confere com o original, então não usei. Tente de novo mais tarde.";foto(t,"5-erro");
         t.estado=Tela.Estado.PRONTA;t.situacao=m.olhar();t.vista=Tela.Vista.NOVIDADES;foto(t,"6-novidades");t.vista=Tela.Vista.CONFIGURACOES;foto(t,"7-configuracoes");
-        m.pasta="/home/fulano/.local/share/outrolauncher/instances/Origens/mods";foto(t,"8-outra-pasta");t.vista=Tela.Vista.INICIO;t.situacao=new Motor.Situacao(true,true,true,null);t.jogando=-1;foto(t,"9-outro-launcher");m.pasta="";
+        m.pasta="/home/fulano/.local/share/outrolauncher/instances/Origens/mods";foto(t,"8-outra-pasta");t.vista=Tela.Vista.INICIO;t.situacao=new Motor.Situacao(true,true,true,null);t.jogando=-1;foto(t,"9-outro-launcher");m.programa="/opt/MeuLauncher.AppImage";foto(t,"10-programa");t.vista=Tela.Vista.CONFIGURACOES;foto(t,"11-configurar-programa");m.pasta=m.programa="";
     }
 }
