@@ -8,17 +8,17 @@
     "tamanho" : 3760625
   },
   "origens" : {
-    "versao" : "0.28.2",
-    "url" : "https://github.com/FehPrado/origens-launcher/releases/download/mod-0.28.2/origens-0.28.2.jar",
-    "sha256" : "462c097363f89aaa93a194e5c6abfa7fd885b9cdaa35ab3a476b152f4569a827",
-    "tamanho" : 8873341
+    "versao" : "0.30.1",
+    "url" : "https://github.com/FehPrado/origens-launcher/releases/download/mod-0.30.1/origens-0.30.1.jar",
+    "sha256" : "8ef297beb6e5b3cde8d03547fa13028daaf4614be7ec8a46d3c43aa44a73a849",
+    "tamanho" : 9045190
   },
   "novidades" : [
-    "O botão Entrar no Origens leva direto ao servidor.",
-    "Grupo de até seis amigos, com a vida e a direção de cada um.",
-    "Os Salões de Auren, a primeira masmorra.",
-    "A Noite do Eclipse, que muda o mundo por uma noite.",
-    "Modo foto e câmera nova."
+    "Instrumentos de verdade: toque alaúde, flauta, sanfona, tambor e outros.",
+    "Componha as suas músicas e toque em grupo.",
+    "Gestos e danças, e uma oficina para criar os seus.",
+    "Grupo de até seis amigos e a masmorra Salões de Auren.",
+    "O botão Entrar no Origens leva direto ao servidor."
   ],
   "discord" : "https://discord.gg/g4EA3fCRra",
   "launcher" : {
